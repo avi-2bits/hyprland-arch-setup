@@ -3,41 +3,36 @@ set -euo pipefail
 
 SOURCE="$HOME/.config"
 BACKUP="$HOME/Backup/.config"
-REPO="$HOME/Backup"
 
 CONFIGS=(
-    foot
-    gtklock
-    hypr
-    kew
-    mango
-    matugen
-    nvim
-    nwg-look
-    ranger
-    rofi
-    scripts
-    swayidle
-    waybar
-    themes
+    foot gtklock hypr kew mango matugen nvim nwg-look
+    ranger rofi scripts swayidle waybar themes
 )
 
 mkdir -p "$BACKUP"
 
+echo "Changes to be made:"
+
 for dir in "${CONFIGS[@]}"; do
-    if [[ -d "$SOURCE/$dir" ]]; then
-        rsync -a --delete "$SOURCE/$dir/" "$BACKUP/$dir/"
-    fi
+    [[ -d "$SOURCE/$dir" ]] || continue
+    rsync -ani --delete "$SOURCE/$dir/" "$BACKUP/$dir/"
 done
 
-rsync -a "$HOME/.zshrc" "$BACKUP/.zshrc"
+rsync -ani "$HOME/.zshrc" "$HOME/Backup/.zshrc"
 
-cd "$REPO"
+echo
+read -rp "Apply these changes? [y/N] " confirm
 
-if [[ -n "$(git status --porcelain)" ]]; then
-    git add -A
-    git commit -m "Backup $(date +%F)"
-    git push
-else
-    echo "Nothing to backup."
-fi
+[[ "$confirm" =~ ^[Yy]$ ]] || {
+    echo "Cancelled. Nothing synced."
+    exit 0
+}
+
+for dir in "${CONFIGS[@]}"; do
+    [[ -d "$SOURCE/$dir" ]] || continue
+    rsync -ai --delete "$SOURCE/$dir/" "$BACKUP/$dir/"
+done
+
+rsync -ai "$HOME/.zshrc" "$HOME/Backup/.zshrc"
+
+echo "Backup complete."
