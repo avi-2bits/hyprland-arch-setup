@@ -1,88 +1,175 @@
 #!/usr/bin/env bash
 #
-# shot: Wayland screenshot tool and colorpicker
-# Designed for Hyprland using grim, slurp, and wl-clipboard
-# Inspired by BreadOnPenguins/scripts
+# shot - Lightweight Wayland screenshot utility
+# Hyprland + grim + slurp + wl-clipboard
 
-set -euo pipefail
+set -Eeuo pipefail
 
-# 1. Wayland dependencies check
+# Configuration
+OUTDIR="${2:-$HOME/Pictures/Screenshots}"
+SLURP_DELAY="${SLURP_SETTLE_DELAY:-0.35}"
+BORDER_COLOR="${SHOT_BORDER_COLOR:-edc96f}"
+BORDER_WIDTH="${SHOT_BORDER_WIDTH:-2}"
+
+# Temporary files
+TMPDIR_SHOT=$(mktemp -d)
+trap 'rm -rf "$TMPDIR_SHOT"' EXIT
+
+# Dependencies
+require() {
+    command -v "$1" >/dev/null 2>&1 || {
+        printf 'Missing dependency: %s\n' "$1" >&2
+        exit 1
+    }
+}
+
 for cmd in grim slurp wl-copy notify-send; do
-	command -v "$cmd" &>/dev/null || { echo "Missing: $cmd" >&2; exit 1; }
+    require "$cmd"
 done
 
-OUTDIR="${2:-$HOME/Screenshots}"
-mkdir -p "$OUTDIR"
+show_help() {
+    cat <<EOF
+Usage: shot [mode] [output_directory]
 
-FILE="$OUTDIR/$(date +%Y%m%d_%H%M%S).png"
-TMP=$(mktemp --suffix=.png)
-trap 'rm -f "$TMP"' EXIT
+Modes:
+  selection   Select an area (default)
+  full        Capture entire screen
+  window      Capture active window
+  color       Pick a pixel color
 
-show_help(){ 
-	cat <<EOF
-Usage: $0 [color|full|window] [output_dir]
+Environment:
+  SLURP_SETTLE_DELAY=0.35
+  SHOT_BORDER_COLOR=edc96f
+  SHOT_BORDER_WIDTH=2
 
-Environment options:
   WATERMARK=1
   WATERMARK_TEXT='text'
-  WATERMARK_POS=position
-  WATERMARK_SIZE=px
-  WATERMARK_BG='#rrggbbaa'
+  WATERMARK_POS=southeast
+  WATERMARK_SIZE=28
+  WATERMARK_BG='#00000080'
 EOF
 }
 
-post(){ 
-	[[ "${WATERMARK:-}" == "1" ]] && { 
-		command -v magick &>/dev/null || { echo "Missing: magick" >&2; exit 1; }
-		# Watermark subsystem
-		magick "$FILE" \
-			-gravity "${WATERMARK_POS:-southeast}" \
-			-pointsize "${WATERMARK_SIZE:-28}" \
-			-fill white -undercolor "${WATERMARK_BG:-#00000080}" \
-			-annotate +20+20 "${WATERMARK_TEXT:-$(date '+%Y-%m-%d %H:%M')}" \
-			"$FILE"
-	}
-
-	# Copy image to system clipboard and send notification
-	wl-copy -t image/png < "$FILE" && notify-send -i "$FILE" "Screenshot: $(basename "$FILE")"
-	command -v imgcliphist &>/dev/null && imgcliphist add
+# Generate unique filename
+make_filename() {
+    mkdir -p "$OUTDIR"
+    FILE="$OUTDIR/$(date +%Y%m%d_%H%M%S_%N).png"
 }
 
-colorpicker(){ 
-	command -v magick &>/dev/null || { notify-send "Missing: magick"; exit 1; }
-	
-	# slurp -p gets coordinates of a single pixel, grim grabs just that 1x1 area
-	geom=$(slurp -p -b 00000000 -c 828C6A -w 2) || exit 0
-	grim -g "$geom" "$TMP"
-	
-	hex=$(magick "$TMP" -format "#%[hex:p{0,0}]" info: 2>/dev/null || echo "#??????")
-	echo "$hex" | tr -d '\n' | wl-copy && notify-send -i "$TMP" "Color: $hex"
+# Save, optionally watermark, copy and notify
+post() {
+    if [[ "${WATERMARK:-0}" == "1" ]]; then
+        require magick
+
+        magick "$FILE" \
+            -gravity "${WATERMARK_POS:-southeast}" \
+            -pointsize "${WATERMARK_SIZE:-28}" \
+            -fill white \
+            -undercolor "${WATERMARK_BG:-#00000080}" \
+            -annotate +20+20 \
+            "${WATERMARK_TEXT:-$(date '+%Y-%m-%d %H:%M')}" \
+            "$TMPDIR_SHOT/watermarked.png"
+
+        mv "$TMPDIR_SHOT/watermarked.png" "$FILE"
+    fi
+
+    wl-copy -t image/png < "$FILE"
+
+    notify-send -i "$FILE" \
+        "Screenshot saved" "$(basename "$FILE")"
+
+    if command -v imgcliphist >/dev/null 2>&1; then
+        imgcliphist add || true
+    fi
 }
 
-capture_full(){ 
-	grim "$FILE" && post
+# Full screen
+capture_full() {
+    make_filename
+    grim "$FILE"
+    post
 }
 
-capture_window(){ 
-	# Ask Hyprland for the coordinates and size of the currently focused window
-	geom=$(hyprctl activewindow -j | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
-	grim -g "$geom" "$FILE" && post
+# Active window
+capture_window() {
+    require hyprctl
+    require jq
+
+    local geom
+
+    geom=$(hyprctl activewindow -j | jq -er '
+        select(.address != "0x0") |
+        "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"
+    ') || {
+        notify-send "Screenshot" "No active window found"
+        return 1
+    }
+
+    make_filename
+    grim -g "$geom" "$FILE"
+    post
 }
 
-capture_selection(){ 
-	# Let user draw box with slurp, capture with grim (uses your Gruvbox light green #828C6A as border)
-	geom=$(slurp -b 00000033 -c 828C6A -w 2) || exit 0
-	grim -g "$geom" "$FILE" && post
+# Selected area
+capture_selection() {
+    local geom
+
+    geom=$(slurp \
+        -b 00000000 \
+        -c "$BORDER_COLOR" \
+        -w "$BORDER_WIDTH") || return 0
+
+    # Allow Hyprland's selection-layer animation to finish.
+    sleep "$SLURP_DELAY"
+
+    make_filename
+    grim -g "$geom" "$FILE"
+    post
 }
 
-main(){ 
-	case "${1:-}" in
-		-h|--help) show_help ;;
-		color*)    colorpicker ;;
-		full)      capture_full ;;
-		window)    capture_window ;;
-		*)         capture_selection ;;
-	esac
+# Pixel color picker
+colorpicker() {
+    require magick
+
+    local geom hex
+
+    geom=$(slurp -p -b 00000000 -c 00000000 -w 0) || return 0
+
+    sleep "$SLURP_DELAY"
+
+    grim -g "$geom" "$TMPDIR_SHOT/pixel.png"
+
+    hex=$(magick "$TMPDIR_SHOT/pixel.png" \
+        -format '#%[hex:p{0,0}]' info:)
+
+    printf '%s' "$hex" | wl-copy
+
+    notify-send "Color copied" "$hex"
+}
+
+main() {
+    case "${1:-selection}" in
+        -h|--help)
+            show_help
+            ;;
+        selection|area)
+            capture_selection
+            ;;
+        full|screen)
+            capture_full
+            ;;
+        window|active)
+            capture_window
+            ;;
+        color|picker)
+            colorpicker
+            ;;
+        *)
+            printf 'Unknown mode: %s\n' "$1" >&2
+            show_help
+            exit 1
+            ;;
+    esac
 }
 
 main "$@"

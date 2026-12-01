@@ -69,7 +69,7 @@ hl.define_submap("programs_leader", function()
     local program_actions = {
         -- Floating TUIs (class flag -a matched in rules.lua)
         ["m"] = terminal .. " -a kew_floating -T 'kew' -e kew",
-        ["n"] = terminal .. " -a nmtui_floating nmtui-go",
+        ["n"] = terminal .. " -a nmtui_floating nmtui",
         ["b"] = terminal .. " -a bluetuith_floating bluetuith",
         
         -- Floating Todo TUI (Directly executes ~/todo using the absolute path variable)
