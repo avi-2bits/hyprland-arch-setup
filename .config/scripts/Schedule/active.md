@@ -29,10 +29,6 @@
 15:00 - 16:00  | IWT |  Room: 501.A
 
 # Saturday
-CAT-3 | LAC | 12:20-01-20
-CAT-3 | FCS | 02:40-03:40
-
-  -- Room: DM 213
 
 # Sunday
 

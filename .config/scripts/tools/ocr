@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#
+# ocr - Lightweight Wayland OCR utility
+# Dependencies: grim, slurp, imagemagick, tesseract, wl-clipboard
+
+set -Eeuo pipefail
+
+# Check dependencies
+require() {
+    command -v "$1" >/dev/null 2>&1 || {
+        printf 'Missing dependency: %s\n' "$1" >&2
+        exit 1
+    }
+}
+
+for cmd in grim slurp magick tesseract wl-copy; do
+    require "$cmd"
+done
+
+# Temporary screenshot
+TMPFILE=$(mktemp --suffix=.png)
+trap 'rm -f "$TMPFILE"' EXIT
+
+# Select area
+GEOM=$(slurp -b '#00000033') || exit 0
+
+# Capture, upscale and extract text
+grim -g "$GEOM" "$TMPFILE"
+magick "$TMPFILE" -resize 200% "$TMPFILE"
+tesseract "$TMPFILE" stdout --psm 6 2>/dev/null | wl-copy
+

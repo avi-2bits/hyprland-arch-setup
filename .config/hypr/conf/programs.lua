@@ -46,10 +46,10 @@ hl.define_submap("scripts_leader", function()
         ["t"] = scripts_dir .. "/tools/tools-menu",     -- Tools folder menu
 
         -- --- Quick Unified Actions (No wrapper) ---
-        ["f"] = scripts_dir .. "/desktop/shot full",    -- Full-screen screenshot
-        ["a"] = scripts_dir .. "/desktop/shot window",  -- Active window screenshot
-        ["w"] = scripts_dir .. "/desktop/shot",         -- Selected area screenshot (using slurp)
-        ["p"] = scripts_dir .. "/desktop/shot color",   -- Colorpicker (HEX to clipboard)
+        ["f"] = scripts_dir .. "/tools/shot full",    -- Full-screen screenshot
+        ["a"] = scripts_dir .. "/tools/shot window",  -- Active window screenshot
+        ["w"] = scripts_dir .. "/tools/shot",         -- Selected area screenshot (using slurp)
+        ["p"] = scripts_dir .. "/tools/shot color",   -- Colorpicker (HEX to clipboard)
     }
 
     for key, command in pairs(script_actions) do
@@ -72,16 +72,11 @@ hl.define_submap("programs_leader", function()
         ["n"] = terminal .. " -a nmtui_floating nmtui",
         ["b"] = terminal .. " -a bluetuith_floating bluetuith",
         
-        -- Floating Todo TUI (Directly executes ~/todo using the absolute path variable)
-        ["t"] = terminal .. " -a todo_floating -T 'Todo' -e " .. home .. "/.config/scripts/todo/todo.py",
-
-
         -- Floating Foot Terminal (SUPER + p followed by f)
         ["f"] = terminal .. " -a term_floating -T 'Floating Terminal'",
 
         -- Secondary CLI / GUI utilities
         ["h"] = terminal .. " -a btop_floating btop",
-        ["c"] = terminal .. " -a calc_floating qalc",
     }
     
     for key, command in pairs(program_actions) do

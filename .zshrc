@@ -168,3 +168,7 @@ export CHAFA_DEFAULT_FORMAT=sixels
 export CHAFA_DEVICE_CLASS=sixel
 
 export PATH="$HOME/.npm-global/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/avi/.local/bin:$PATH"

@@ -61,14 +61,6 @@ hl.window_rule({
     center = true,
 })
 
--- Todo List (todo_floating) - Centered floating preset
-hl.window_rule({
-    match  = { class = "^(todo_floating)$" },
-    float  = true,
-    size   = { 800, 550 },
-    center = true,
-})
-
 -- Generic Floating Terminal (term_floating)
 hl.window_rule({
     match  = { class = "^(term_floating)$" },

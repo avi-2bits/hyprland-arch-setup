@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 #
 # shot - Lightweight Wayland screenshot utility
-# Hyprland + grim + slurp + wl-clipboard
+# Modes: Selection, full screen, active window, pixel color picker
+# Features: Auto-save, clipboard copy, notifications, optional watermark
+# Dependencies: grim, slurp, wl-clipboard, libnotify
 
 set -Eeuo pipefail
 

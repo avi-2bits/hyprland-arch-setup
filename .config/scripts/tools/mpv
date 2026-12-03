@@ -3,7 +3,6 @@
 # mpv: Dynamic local video picker
 # Inspired by BreadOnPenguins/scripts/tools/mpv
 
-# Edit this to point to your main videos/movies directory
 FOLDER="$HOME/Videos/"
 
 openvid () {
